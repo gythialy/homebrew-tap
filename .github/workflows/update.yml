@@ -11,7 +11,6 @@ concurrency:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   update:
@@ -19,6 +18,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -29,19 +30,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/update.py
 
-      - name: Open or refresh the update PR
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit and push cask updates
         run: |
           set -eu
           if git diff --quiet -- Casks; then
             echo "casks are current"
             exit 0
           fi
-          branch="chore/update-casks"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$branch"
           git add Casks
           title=$(python3 - <<'PY'
           import re
@@ -69,14 +66,6 @@ jobs:
           PY
           )
           git commit -m "$title"
-          git push --force origin "$branch"
-          state=$(gh pr view "$branch" --json state -q .state 2>/dev/null || true)
-          body="Automated cask refresh from upstream releases."
-          if [ "$state" = OPEN ]; then
-            gh pr edit "$branch" --title "$title" --body "$body"
-          else
-            gh pr create --base main --head "$branch" \
-              --title "$title" \
-              --body "$body"
-          fi
-          gh pr merge --auto --squash "$branch"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
