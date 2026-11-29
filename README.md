@@ -5,6 +5,7 @@ every piece of software; more apps may be added over time.
 
 ```sh
 brew tap gythialy/tap
+brew trust --tap gythialy/tap
 brew install --cask fermata
 brew install --cask ex-desktop        # stable
 brew install --cask ex-desktop@beta   # upstream pre-release channel
@@ -17,8 +18,9 @@ The supported casks are listed in
 
 ## First launch
 
-These apps are outside the Mac App Store and are not notarized. The casks clear
-the download quarantine in a `postflight_steps` step. If macOS still blocks an
+These apps are outside the Mac App Store. Fermata is ad-hoc signed and not
+notarized; exDesktop is signed by its upstream project. The casks clear the
+download quarantine in a `postflight_steps` step. If macOS still blocks an
 app, right-click it in Applications and choose **Open**, or allow it in
 **System Settings → Privacy & Security**.
 
@@ -30,19 +32,6 @@ brew uninstall --cask --zap fermata ex-desktop  # also delete the leftovers
 brew untap gythialy/tap
 ```
 
-`fermata` zaps `~/Library/Application Support/Fermata`, `~/Library/Logs/Fermata`
-and the `dev.gythialy.fermata` preferences, including the legacy
-`dev.gythialy.breaktime` and `breaktime` plists from earlier builds.
-
-Both exDesktop casks zap the same paths, taken from the `telegram-desktop` cask
-in homebrew/cask, which is the same Qt application under the shared
-`com.tdesktop.Telegram` bundle identifier:
-`~/Library/Application Support/exDesktop`,
-`~/Library/Preferences/com.tdesktop.Telegram.plist` and
-`~/Library/Saved Application State/com.tdesktop.Telegram.savedState`. Because
-that identifier is shared, zapping exDesktop also resets a real Telegram
-Desktop install's preferences.
-
 ## License
 
 The casks are metadata. Fermata is MIT; exDesktop is GPL-3.0 and is distributed
@@ -50,14 +39,14 @@ by its own project.
 
 ## Updates
 
-A scheduled workflow runs daily and on demand. It reads the latest stable
-release of each upstream, takes the release asset's SHA-256 digest, rewrites
-the matching cask, and commits the change here. There is no manual bump.
+A scheduled workflow runs every two hours and on demand. It reads the latest
+stable release of each upstream, takes the release asset's SHA-256 digest,
+rewrites the matching cask, and pushes the change to `main`. There is no manual
+bump.
 
-`fermata` starts as a rolling `:latest` cask; once Fermata publishes its first
-versioned release, the updater switches it to a versioned cask. exDesktop is
-versioned from the start. `ex-desktop@beta` tracks the newest non-draft
-pre-release; when upstream has none, the workflow leaves that cask untouched.
+Each cask is versioned from its configured release tag. `ex-desktop@beta`
+tracks the newest non-draft pre-release; when upstream has none, the workflow
+leaves that cask untouched.
 
 Upgrade them with:
 

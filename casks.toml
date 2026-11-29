@@ -52,9 +52,9 @@ zap = [
   "~/Library/Saved Application State/com.tdesktop.Telegram.savedState",
 ]
 caveats = [
-  "exDesktop is built and signed by its upstream project, not by Homebrew or",
-  "Fermata. This cask clears the download quarantine; if macOS still blocks",
-  "it, right-click the app and choose Open.",
+  "exDesktop is built and signed by its upstream project, not by Homebrew.",
+  "This cask clears the download quarantine; if macOS still blocks it,",
+  "right-click the app and choose Open.",
 ]
 
 [cask.asset]

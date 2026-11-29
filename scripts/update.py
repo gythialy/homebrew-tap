@@ -85,16 +85,24 @@ def render(cask: dict, release: dict) -> str | None:
     version = version_of(release, cask.get("tag_prefix", "v"))
     assets = cask["asset"]
     urls = cask["url"]
-    keys = ["universal"] if "universal" in assets else ["arm", "intel"]
+    configured = (
+        ["universal"]
+        if "universal" in assets
+        else [key for key in ("arm", "intel") if key in assets]
+    )
+    if not configured:
+        raise SystemExit(f"{token}: no assets configured")
+    names = {key: assets[key].format(version=version) for key in configured}
     checksums = {}
-    for key in keys:
-        name = assets[key].format(version=version)
-        item = asset(release, name)
-        if item is None:
-            if cask.get("on_missing_asset") == "skip":
-                return None
-            raise SystemExit(f"{token} {version} is missing {name}")
-        checksums[key] = digest(item)
+    for key in configured:
+        item = asset(release, names[key])
+        if item is not None:
+            checksums[key] = digest(item)
+    if not checksums:
+        if cask.get("on_missing_asset") == "skip":
+            return None
+        raise SystemExit(f"{token} {version} is missing {', '.join(names.values())}")
+    keys = [key for key in configured if key in checksums]
 
     lines = [f'cask "{token}" do', f'  version "{version}"']
     if keys == ["universal"]:
