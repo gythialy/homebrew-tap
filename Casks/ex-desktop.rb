@@ -1,13 +1,13 @@
 cask "ex-desktop" do
-  version "7.5.3.1"
+  version "7.5.3.3"
 
   on_arm do
-    sha256 "2ee86075d13f218351c1ff1a5c37d3b2c69da43247528255f778192d9834d293"
+    sha256 "05f15bd610f72150a14ca2409e7e4b266c0d3b22001f395cf5ca538215d78a0f"
 
     url "https://github.com/metawka/exDesktop/releases/download/v#{version}/exDesktop-macos-arm64.#{version}.dmg"
   end
   on_intel do
-    sha256 "1a6ba59890016aa62fd1dc7022a8264d5e508d5e7d853eb2003f9d6b7dcb8df8"
+    sha256 "4c0e3e9c1f9f19cdfc4c45feab96b5690d518b53908009c0c92afb17da732595"
 
     url "https://github.com/metawka/exDesktop/releases/download/v#{version}/exDesktop-macos-x64.#{version}.dmg"
   end
