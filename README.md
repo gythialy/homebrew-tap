@@ -40,17 +40,20 @@ by its own project.
 
 ## Private casks
 
-`sgbh` is released from a private repository, so its download URL carries an
-`Authorization` header that Homebrew fills in from `HOMEBREW_GITHUB_API_TOKEN`.
-Export a token that can read `gythialy/sgbh` before running `brew`:
+`sgbh` is released from a private repository. GitHub's `/releases/download/...`
+URL returns 404 for private repositories, so the cask uses a small custom
+download strategy (`GitHubPrivateReleaseDownloadStrategy`) that looks up the
+asset through the GitHub API with Homebrew's own GitHub credentials (macOS
+keychain, `gh` CLI login, or `HOMEBREW_GITHUB_API_TOKEN`) and downloads it with
+`Accept: application/octet-stream`:
 
 ```sh
-export HOMEBREW_GITHUB_API_TOKEN=$(gh auth token)   # or a fine-grained PAT: gythialy/sgbh, Contents: Read
+gh auth login                     # or export HOMEBREW_GITHUB_API_TOKEN=...
 brew fetch --cask sgbh
 ```
 
-Without that variable the download fails with 404. The scheduled update
-workflow reads the same private release with the `SGBH_TOKEN` secret.
+The scheduled update workflow reads the private release with the `SGBH_TOKEN`
+secret.
 
 ## Updates
 

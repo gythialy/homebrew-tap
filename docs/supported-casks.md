@@ -8,7 +8,7 @@ list below is the current set, and more apps may be added over time.
 | `fermata` | [gythialy/fermata](https://github.com/gythialy/fermata) | stable | Menu bar break reminder, macOS 13+. Ad-hoc signed, not notarized; the cask clears the quarantine. |
 | `ex-desktop` | [metawka/exDesktop](https://github.com/metawka/exDesktop) | stable | Telegram Desktop client with extended customisation, GPL-3.0. arm64-only when upstream ships no Intel dmg. |
 | `ex-desktop@beta` | [metawka/exDesktop](https://github.com/metawka/exDesktop) | pre-release | Newest non-draft pre-release of `ex-desktop`, using arm64 and Intel assets when present. Same app bundle and data directory, so the two casks conflict. |
-| `sgbh` | [gythialy/sgbh](https://github.com/gythialy/sgbh) | stable | Desktop shell for the SGBH web game (private repo). Downloading needs `HOMEBREW_GITHUB_API_TOKEN` with read access to `gythialy/sgbh`; arm64 only. Ad-hoc signed; the cask clears the quarantine. |
+| `sgbh` | [gythialy/sgbh](https://github.com/gythialy/sgbh) | stable | Desktop shell for the SGBH web game (private repo). Downloads through the GitHub API with Homebrew's GitHub credentials (gh CLI, keychain or `HOMEBREW_GITHUB_API_TOKEN`); arm64 only. Ad-hoc signed; the cask clears the quarantine. |
 
 ## Adding a cask
 

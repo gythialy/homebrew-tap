@@ -88,10 +88,37 @@ def ruby_url(template: str) -> str:
     return template.replace("{version}", "#{version}")
 
 
-def url_line(url: str, header: str | None) -> str:
+GITHUB_PRIVATE_RELEASE_STRATEGY = """\
+require "download_strategy"
+require "utils/github"
+
+# Downloads a release asset from a private GitHub repository. The release asset
+# URL on github.com only works for public repositories, so the asset's API URL
+# is looked up with Homebrew's GitHub credentials (gh CLI, config or
+# HOMEBREW_GITHUB_API_TOKEN) and fetched with Accept: application/octet-stream.
+class GitHubPrivateReleaseDownloadStrategy < CurlDownloadStrategy
+  def fetch(timeout: nil)
+    match = url.match(%r{\\Ahttps://github\\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/(.+)\\z})
+    if match
+      owner, repo, tag, filename = match.captures
+      asset = GitHub.get_release(owner, repo, tag).fetch("assets").find { |a| a["name"] == filename }
+      raise CurlDownloadStrategyError.new(url, "no asset #{filename} in #{owner}/#{repo} #{tag}") if asset.nil?
+
+      @url = asset.fetch("url")
+      @meta = meta.merge(headers: [
+        "Accept: application/octet-stream",
+        "Authorization: bearer #{GitHub::API.credentials}",
+      ])
+    end
+    super
+  end
+end"""
+
+
+def url_line(url: str, private_release: bool) -> str:
     line = f'    url "{ruby_url(url)}"'
-    if header:
-        return f'{line}, header: "{header}"'
+    if private_release:
+        return f"{line}, using: GitHubPrivateReleaseDownloadStrategy"
     return line
 
 
@@ -101,7 +128,7 @@ def render(cask: dict, release: dict) -> str | None:
     version = version_of(release, cask.get("tag_prefix", "v"))
     assets = cask["asset"]
     urls = cask["url"]
-    headers = cask.get("header", {})
+    private_release = bool(cask.get("private_github_release"))
     configured = (
         ["universal"]
         if "universal" in assets
@@ -126,7 +153,7 @@ def render(cask: dict, release: dict) -> str | None:
         lines += [
             f'  sha256 "{checksums["universal"]}"',
             "",
-            url_line(urls["universal"], headers.get("universal")),
+            url_line(urls["universal"], private_release),
         ]
     else:
         lines.append("")
@@ -135,7 +162,7 @@ def render(cask: dict, release: dict) -> str | None:
                 f"  on_{key} do",
                 f'    sha256 "{checksums[key]}"',
                 "",
-                url_line(urls[key], headers.get(key)),
+                url_line(urls[key], private_release),
                 "  end",
             ]
         lines.append("")
@@ -165,7 +192,10 @@ def render(cask: dict, release: dict) -> str | None:
     lines += ["  ]", "", "  caveats <<~EOS"]
     lines += [f"    {line}" for line in cask["caveats"]]
     lines += ["  EOS", "end", ""]
-    return "\n".join(lines)
+    text = "\n".join(lines)
+    if private_release:
+        text = f"{GITHUB_PRIVATE_RELEASE_STRATEGY}\n\n{text}"
+    return text
 
 
 def release_for(cask: dict) -> dict | None:
