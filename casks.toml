@@ -111,6 +111,7 @@ homepage = "https://github.com/gythialy/sgbh"
 app = "SGBH.app"
 depends_on = ":macos"
 clear_quarantine = true
+private_github_release = true
 zap = [
   "~/Library/Application Support/SGBH",
   "~/Library/Caches/com.sgbh.desktop",
@@ -119,9 +120,8 @@ zap = [
   "~/Library/WebKit/com.sgbh.desktop",
 ]
 caveats = [
-  "SGBH is distributed from a private repository. The download needs a token",
-  "with read access to gythialy/sgbh in HOMEBREW_GITHUB_API_TOKEN, for example",
-  "export HOMEBREW_GITHUB_API_TOKEN=$(gh auth token).",
+  "SGBH is distributed from a private repository. Homebrew downloads it with",
+  "your GitHub credentials (gh CLI login, keychain or HOMEBREW_GITHUB_API_TOKEN).",
   "SGBH is ad-hoc signed, not notarized; this cask clears the download quarantine.",
 ]
 
@@ -131,5 +131,3 @@ arm = "SGBH-darwin-arm64.zip"
 [cask.url]
 arm = "https://github.com/gythialy/sgbh/releases/download/v{version}/SGBH-darwin-arm64.zip"
 
-[cask.header]
-arm = "Authorization: Bearer #{ENV.fetch('HOMEBREW_GITHUB_API_TOKEN', '')}"
