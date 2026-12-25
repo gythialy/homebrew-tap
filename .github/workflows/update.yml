@@ -28,6 +28,7 @@ jobs:
       - name: Refresh the casks from upstream releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SGBH_TOKEN: ${{ secrets.SGBH_TOKEN }}
         run: python3 scripts/update.py
 
       - name: Commit and push cask updates

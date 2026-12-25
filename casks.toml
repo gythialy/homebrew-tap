@@ -97,3 +97,39 @@ intel = "exDesktop-macos-x64.{version}.dmg"
 [cask.url]
 arm = "https://github.com/metawka/exDesktop/releases/download/v{version}/exDesktop-macos-arm64.{version}.dmg"
 intel = "https://github.com/metawka/exDesktop/releases/download/v{version}/exDesktop-macos-x64.{version}.dmg"
+
+[[cask]]
+token = "sgbh"
+repo = "gythialy/sgbh"
+token_env = "SGBH_TOKEN"
+channel = "latest"
+required = false
+on_missing_asset = "skip"
+name = "SGBH"
+desc = "Desktop shell for the SGBH web game"
+homepage = "https://github.com/gythialy/sgbh"
+app = "SGBH.app"
+depends_on = ":macos"
+clear_quarantine = true
+zap = [
+  "~/Library/Application Support/SGBH",
+  "~/Library/Caches/com.sgbh.desktop",
+  "~/Library/Preferences/com.sgbh.desktop.plist",
+  "~/Library/Saved Application State/com.sgbh.desktop.savedState",
+  "~/Library/WebKit/com.sgbh.desktop",
+]
+caveats = [
+  "SGBH is distributed from a private repository. The download needs a token",
+  "with read access to gythialy/sgbh in HOMEBREW_GITHUB_API_TOKEN, for example",
+  "export HOMEBREW_GITHUB_API_TOKEN=$(gh auth token).",
+  "SGBH is ad-hoc signed, not notarized; this cask clears the download quarantine.",
+]
+
+[cask.asset]
+arm = "SGBH-darwin-arm64.zip"
+
+[cask.url]
+arm = "https://github.com/gythialy/sgbh/releases/download/v{version}/SGBH-darwin-arm64.zip"
+
+[cask.header]
+arm = "Authorization: Bearer #{ENV.fetch('HOMEBREW_GITHUB_API_TOKEN', '')}"
