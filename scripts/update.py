@@ -23,26 +23,34 @@ CASKS = ROOT / "Casks"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 
 
-def fetch(url: str) -> bytes:
+def token_for(cask: dict | None = None) -> str:
+    if cask:
+        env_name = cask.get("token_env")
+        if env_name and os.environ.get(env_name):
+            return os.environ[env_name]
+    return TOKEN
+
+
+def fetch(url: str, token: str = "") -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "fermata-tap"})
-    if TOKEN:
-        request.add_header("Authorization", f"Bearer {TOKEN}")
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(request, timeout=120) as response:
         return response.read()
 
 
-def latest(repo: str) -> dict | None:
+def latest(repo: str, token: str = "") -> dict | None:
     try:
-        return json.loads(fetch(f"{API}/repos/{repo}/releases/latest"))
+        return json.loads(fetch(f"{API}/repos/{repo}/releases/latest", token))
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
         raise
 
 
-def latest_prerelease(repo: str) -> dict | None:
+def latest_prerelease(repo: str, token: str = "") -> dict | None:
     try:
-        releases = json.loads(fetch(f"{API}/repos/{repo}/releases?per_page=30"))
+        releases = json.loads(fetch(f"{API}/repos/{repo}/releases?per_page=30", token))
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
@@ -57,11 +65,11 @@ def version_of(release: dict, prefix: str = "v") -> str:
     return tag.removeprefix(prefix) if prefix else tag
 
 
-def digest(asset_item: dict) -> str:
+def digest(asset_item: dict, token: str = "") -> str:
     value = (asset_item.get("digest") or "").strip()
     if value.startswith("sha256:"):
         return value.removeprefix("sha256:")
-    data = fetch(asset_item["browser_download_url"])
+    data = fetch(asset_item["browser_download_url"], token)
     return hashlib.sha256(data).hexdigest()
 
 
@@ -80,11 +88,20 @@ def ruby_url(template: str) -> str:
     return template.replace("{version}", "#{version}")
 
 
+def url_line(url: str, header: str | None) -> str:
+    line = f'    url "{ruby_url(url)}"'
+    if header:
+        return f'{line}, header: "{header}"'
+    return line
+
+
 def render(cask: dict, release: dict) -> str | None:
     token = cask["token"]
+    auth = token_for(cask)
     version = version_of(release, cask.get("tag_prefix", "v"))
     assets = cask["asset"]
     urls = cask["url"]
+    headers = cask.get("header", {})
     configured = (
         ["universal"]
         if "universal" in assets
@@ -97,7 +114,7 @@ def render(cask: dict, release: dict) -> str | None:
     for key in configured:
         item = asset(release, names[key])
         if item is not None:
-            checksums[key] = digest(item)
+            checksums[key] = digest(item, auth)
     if not checksums:
         if cask.get("on_missing_asset") == "skip":
             return None
@@ -109,7 +126,7 @@ def render(cask: dict, release: dict) -> str | None:
         lines += [
             f'  sha256 "{checksums["universal"]}"',
             "",
-            f'  url "{ruby_url(urls["universal"])}"',
+            url_line(urls["universal"], headers.get("universal")),
         ]
     else:
         lines.append("")
@@ -118,7 +135,7 @@ def render(cask: dict, release: dict) -> str | None:
                 f"  on_{key} do",
                 f'    sha256 "{checksums[key]}"',
                 "",
-                f'    url "{ruby_url(urls[key])}"',
+                url_line(urls[key], headers.get(key)),
                 "  end",
             ]
         lines.append("")
@@ -152,9 +169,10 @@ def render(cask: dict, release: dict) -> str | None:
 
 
 def release_for(cask: dict) -> dict | None:
+    token = token_for(cask)
     if cask.get("channel") == "prerelease":
-        return latest_prerelease(cask["repo"])
-    return latest(cask["repo"])
+        return latest_prerelease(cask["repo"], token)
+    return latest(cask["repo"], token)
 
 
 def main() -> int:

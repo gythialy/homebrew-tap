@@ -9,6 +9,7 @@ brew trust --tap gythialy/tap
 brew install --cask fermata
 brew install --cask ex-desktop        # stable
 brew install --cask ex-desktop@beta   # upstream pre-release channel
+brew install --cask sgbh               # private repo; needs a token, see below
 ```
 
 ## Current casks
@@ -36,6 +37,20 @@ brew untap gythialy/tap
 
 The casks are metadata. Fermata is MIT; exDesktop is GPL-3.0 and is distributed
 by its own project.
+
+## Private casks
+
+`sgbh` is released from a private repository, so its download URL carries an
+`Authorization` header that Homebrew fills in from `HOMEBREW_GITHUB_API_TOKEN`.
+Export a token that can read `gythialy/sgbh` before running `brew`:
+
+```sh
+export HOMEBREW_GITHUB_API_TOKEN=$(gh auth token)   # or a fine-grained PAT: gythialy/sgbh, Contents: Read
+brew fetch --cask sgbh
+```
+
+Without that variable the download fails with 404. The scheduled update
+workflow reads the same private release with the `SGBH_TOKEN` secret.
 
 ## Updates
 
