@@ -6,6 +6,11 @@ cask "ex-desktop" do
 
     url "https://github.com/metawka/exDesktop/releases/download/v#{version}/exDesktop-macos-arm64.#{version}.dmg"
   end
+  on_intel do
+    sha256 "f17a766b86f2dcde8b477b2de2985789cf675755e950b21f03a2bac171e6f8e4"
+
+    url "https://github.com/metawka/exDesktop/releases/download/v#{version}/exDesktop-macos-x64.#{version}.dmg"
+  end
 
   name "exDesktop"
   desc "Telegram Desktop client with extended customisation"
