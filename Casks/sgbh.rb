@@ -24,10 +24,10 @@ class GitHubPrivateReleaseDownloadStrategy < CurlDownloadStrategy
 end
 
 cask "sgbh" do
-  version "1.0.6"
+  version "1.0.7"
 
   on_arm do
-    sha256 "f188be0a61bdadb39c710d0ea7e5e10d09e9c0b21dd9ae0c836c01eb92cf218d"
+    sha256 "40badc92329ba4bb8b9fbd61492f7921f84c33419d4f4a5c4c3dee843e9acf26"
 
     url "https://github.com/gythialy/sgbh/releases/download/v#{version}/SGBH-darwin-arm64.zip", using: GitHubPrivateReleaseDownloadStrategy
   end
