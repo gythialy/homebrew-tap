@@ -1,40 +1,15 @@
-require "download_strategy"
-require "utils/github"
-
-# Downloads a release asset from a private GitHub repository. The release asset
-# URL on github.com only works for public repositories, so the asset's API URL
-# is looked up with Homebrew's GitHub credentials (gh CLI, config or
-# HOMEBREW_GITHUB_API_TOKEN) and fetched with Accept: application/octet-stream.
-class GitHubPrivateReleaseDownloadStrategy < CurlDownloadStrategy
-  def fetch(timeout: nil)
-    match = url.match(%r{\Ahttps://github\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/(.+)\z})
-    if match
-      owner, repo, tag, filename = match.captures
-      asset = GitHub.get_release(owner, repo, tag).fetch("assets").find { |a| a["name"] == filename }
-      raise CurlDownloadStrategyError.new(url, "no asset #{filename} in #{owner}/#{repo} #{tag}") if asset.nil?
-
-      @url = asset.fetch("url")
-      @meta = meta.merge(headers: [
-        "Accept: application/octet-stream",
-        "Authorization: bearer #{GitHub::API.credentials}",
-      ])
-    end
-    super
-  end
-end
-
 cask "sgbh" do
   version "1.0.11"
 
   on_arm do
-    sha256 "d048b0be20216c3e16bc38095229f93f63ac13c04c0e529e9efbbde278bbd560"
+    sha256 "e061aeb450b9be7a84fb27cf2749e97068e269cceea92a773c689080c443f49d"
 
-    url "https://github.com/gythialy/sgbh/releases/download/v#{version}/SGBH-darwin-arm64.zip", using: GitHubPrivateReleaseDownloadStrategy
+    url "https://github.com/gythialy/sgbh-helper/releases/download/v#{version}/SGBH-darwin-arm64.zip"
   end
 
   name "SGBH"
   desc "Desktop shell for the SGBH web game"
-  homepage "https://github.com/gythialy/sgbh"
+  homepage "https://github.com/gythialy/sgbh-helper"
 
   depends_on :macos
 
@@ -55,8 +30,7 @@ cask "sgbh" do
   ]
 
   caveats <<~EOS
-    SGBH is distributed from a private repository. Homebrew downloads it with
-    your GitHub credentials (gh CLI login, keychain or HOMEBREW_GITHUB_API_TOKEN).
+    SGBH is distributed from the public repository gythialy/sgbh-helper.
     SGBH is ad-hoc signed, not notarized; this cask clears the download quarantine.
   EOS
 end
