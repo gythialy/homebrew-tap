@@ -1,8 +1,8 @@
 cask "sgbh" do
-  version "1.0.11"
+  version "1.0.12"
 
   on_arm do
-    sha256 "e061aeb450b9be7a84fb27cf2749e97068e269cceea92a773c689080c443f49d"
+    sha256 "723a9abcfa78d1c57c6d4ab524ba6a49841372d7d55f8780a2e98b8c02fdb846"
 
     url "https://github.com/gythialy/sgbh-helper/releases/download/v#{version}/SGBH-darwin-arm64.zip"
   end
