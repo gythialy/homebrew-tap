@@ -23,34 +23,26 @@ CASKS = ROOT / "Casks"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 
 
-def token_for(cask: dict | None = None) -> str:
-    if cask:
-        env_name = cask.get("token_env")
-        if env_name and os.environ.get(env_name):
-            return os.environ[env_name]
-    return TOKEN
-
-
-def fetch(url: str, token: str = "") -> bytes:
+def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "fermata-tap"})
-    if token:
-        request.add_header("Authorization", f"Bearer {token}")
+    if TOKEN:
+        request.add_header("Authorization", f"Bearer {TOKEN}")
     with urllib.request.urlopen(request, timeout=120) as response:
         return response.read()
 
 
-def latest(repo: str, token: str = "") -> dict | None:
+def latest(repo: str) -> dict | None:
     try:
-        return json.loads(fetch(f"{API}/repos/{repo}/releases/latest", token))
+        return json.loads(fetch(f"{API}/repos/{repo}/releases/latest"))
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
         raise
 
 
-def latest_prerelease(repo: str, token: str = "") -> dict | None:
+def latest_prerelease(repo: str) -> dict | None:
     try:
-        releases = json.loads(fetch(f"{API}/repos/{repo}/releases?per_page=30", token))
+        releases = json.loads(fetch(f"{API}/repos/{repo}/releases?per_page=30"))
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
@@ -65,11 +57,11 @@ def version_of(release: dict, prefix: str = "v") -> str:
     return tag.removeprefix(prefix) if prefix else tag
 
 
-def digest(asset_item: dict, token: str = "") -> str:
+def digest(asset_item: dict) -> str:
     value = (asset_item.get("digest") or "").strip()
     if value.startswith("sha256:"):
         return value.removeprefix("sha256:")
-    data = fetch(asset_item["browser_download_url"], token)
+    data = fetch(asset_item["browser_download_url"])
     return hashlib.sha256(data).hexdigest()
 
 
@@ -88,47 +80,11 @@ def ruby_url(template: str) -> str:
     return template.replace("{version}", "#{version}")
 
 
-GITHUB_PRIVATE_RELEASE_STRATEGY = """\
-require "download_strategy"
-require "utils/github"
-
-# Downloads a release asset from a private GitHub repository. The release asset
-# URL on github.com only works for public repositories, so the asset's API URL
-# is looked up with Homebrew's GitHub credentials (gh CLI, config or
-# HOMEBREW_GITHUB_API_TOKEN) and fetched with Accept: application/octet-stream.
-class GitHubPrivateReleaseDownloadStrategy < CurlDownloadStrategy
-  def fetch(timeout: nil)
-    match = url.match(%r{\\Ahttps://github\\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/(.+)\\z})
-    if match
-      owner, repo, tag, filename = match.captures
-      asset = GitHub.get_release(owner, repo, tag).fetch("assets").find { |a| a["name"] == filename }
-      raise CurlDownloadStrategyError.new(url, "no asset #{filename} in #{owner}/#{repo} #{tag}") if asset.nil?
-
-      @url = asset.fetch("url")
-      @meta = meta.merge(headers: [
-        "Accept: application/octet-stream",
-        "Authorization: bearer #{GitHub::API.credentials}",
-      ])
-    end
-    super
-  end
-end"""
-
-
-def url_line(url: str, private_release: bool) -> str:
-    line = f'    url "{ruby_url(url)}"'
-    if private_release:
-        return f"{line}, using: GitHubPrivateReleaseDownloadStrategy"
-    return line
-
-
 def render(cask: dict, release: dict) -> str | None:
     token = cask["token"]
-    auth = token_for(cask)
     version = version_of(release, cask.get("tag_prefix", "v"))
     assets = cask["asset"]
     urls = cask["url"]
-    private_release = bool(cask.get("private_github_release"))
     configured = (
         ["universal"]
         if "universal" in assets
@@ -141,7 +97,7 @@ def render(cask: dict, release: dict) -> str | None:
     for key in configured:
         item = asset(release, names[key])
         if item is not None:
-            checksums[key] = digest(item, auth)
+            checksums[key] = digest(item)
     if not checksums:
         if cask.get("on_missing_asset") == "skip":
             return None
@@ -153,7 +109,7 @@ def render(cask: dict, release: dict) -> str | None:
         lines += [
             f'  sha256 "{checksums["universal"]}"',
             "",
-            url_line(urls["universal"], private_release),
+            f'  url "{ruby_url(urls["universal"])}"',
         ]
     else:
         lines.append("")
@@ -162,7 +118,7 @@ def render(cask: dict, release: dict) -> str | None:
                 f"  on_{key} do",
                 f'    sha256 "{checksums[key]}"',
                 "",
-                url_line(urls[key], private_release),
+                f'    url "{ruby_url(urls[key])}"',
                 "  end",
             ]
         lines.append("")
@@ -192,17 +148,13 @@ def render(cask: dict, release: dict) -> str | None:
     lines += ["  ]", "", "  caveats <<~EOS"]
     lines += [f"    {line}" for line in cask["caveats"]]
     lines += ["  EOS", "end", ""]
-    text = "\n".join(lines)
-    if private_release:
-        text = f"{GITHUB_PRIVATE_RELEASE_STRATEGY}\n\n{text}"
-    return text
+    return "\n".join(lines)
 
 
 def release_for(cask: dict) -> dict | None:
-    token = token_for(cask)
     if cask.get("channel") == "prerelease":
-        return latest_prerelease(cask["repo"], token)
-    return latest(cask["repo"], token)
+        return latest_prerelease(cask["repo"])
+    return latest(cask["repo"])
 
 
 def main() -> int:
